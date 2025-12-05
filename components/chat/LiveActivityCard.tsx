@@ -606,22 +606,11 @@ function MinimizedSuccessView() {
             <div className="p-4">
               {/* Header */}
               <div className="flex items-center gap-3 mb-4">
-                <div className="relative">
-                  <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden">
-                    <img 
-                      src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces" 
-                      alt="Ishaan" 
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div 
-                    className="absolute -bottom-0.5 -right-0.5 rounded-full"
-                    style={{ 
-                      width: 10,
-                      height: 10,
-                      backgroundColor: "color(display-p3 0.2 0.9 0.4)",
-                      boxShadow: "0 0 0 2px #2A2D3E",
-                    }}
+                <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden">
+                  <img 
+                    src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces" 
+                    alt="Ishaan" 
+                    className="w-full h-full object-cover"
                   />
                 </div>
                 <div>

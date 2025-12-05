@@ -49,9 +49,9 @@ export function ThinkingAccordion({ content }: ThinkingAccordionProps) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden mt-2"
+            className="overflow-hidden mt-1"
           >
-            <div className="pt-2">
+            <div className="pt-1">
               <ThinkingText content={content} />
             </div>
           </motion.div>
@@ -63,26 +63,15 @@ export function ThinkingAccordion({ content }: ThinkingAccordionProps) {
 
 function ThinkingText({ content }: { content: string }) {
   return (
-    <div className="relative">
-      <p className="text-xs text-[#888] leading-relaxed whitespace-pre-wrap">
-        {content}
-      </p>
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
-        animate={{
-          x: ["-100%", "200%"],
-        }}
-        transition={{
-          duration: 2,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        style={{
-          maskImage: "linear-gradient(to right, transparent, black, transparent)",
-          WebkitMaskImage: "linear-gradient(to right, transparent, black, transparent)",
-        }}
-      />
-    </div>
+    <p 
+      className="text-xs leading-relaxed whitespace-pre-wrap"
+      style={{
+        color: "rgba(255, 255, 255, 0.5)",
+        mixBlendMode: "plus-lighter",
+      }}
+    >
+      {content}
+    </p>
   );
 }
 
