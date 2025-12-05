@@ -50,7 +50,9 @@ export function LiveActivityCard() {
       style={{
         background: "#393D55",
         boxShadow: "0px 0px 1px rgba(0, 0, 0, 0.5), 0px 4px 8px rgba(0, 0, 0, 0.15), inset 0px 1px 1px rgba(255, 255, 255, 0.07)",
-        overflow: "hidden",
+        overflow: phase === 'minimized' ? "visible" : "hidden",
+        position: "relative",
+        zIndex: phase === 'minimized' ? 100 : 1,
       }}
     >
       <motion.div 
@@ -63,6 +65,7 @@ export function LiveActivityCard() {
           height: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] },
           padding: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }
         }}
+        style={{ overflow: phase === 'minimized' ? "visible" : "hidden" }}
       >
         <AnimatePresence mode="wait">
           {phase === 'searching' ? (
@@ -546,6 +549,8 @@ function SuccessMessageView() {
 }
 
 function MinimizedSuccessView() {
+  const [isHovered, setIsHovered] = useState(false);
+
   return (
     <motion.div
       key="minimized"
@@ -553,7 +558,9 @@ function MinimizedSuccessView() {
       animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
       exit={{ opacity: 0, filter: "blur(8px)" }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-      className="flex items-center gap-2.5 w-full h-full whitespace-nowrap"
+      className="flex items-center gap-2.5 w-full h-full whitespace-nowrap relative cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
       <div className="relative">
         <div className="w-4 h-4 rounded-full border border-white/10 overflow-hidden">
@@ -578,6 +585,103 @@ function MinimizedSuccessView() {
         </div>
       </div>
       <span className="text-[13px] text-white/90 font-medium leading-none">Ishaan is now on-call</span>
+
+      {/* Hover Popover */}
+      <AnimatePresence>
+        {isHovered && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="absolute left-0 top-full mt-2"
+            style={{
+              backgroundColor: "#2D3142",
+              borderRadius: "12px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+              minWidth: "280px",
+              zIndex: 9999,
+            }}
+          >
+            <div className="p-4">
+              {/* Header */}
+              <div className="flex items-center gap-3 mb-4">
+                <div className="relative">
+                  <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden">
+                    <img 
+                      src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces" 
+                      alt="Ishaan" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div 
+                    className="absolute -bottom-0.5 -right-0.5 rounded-full"
+                    style={{ 
+                      width: 10,
+                      height: 10,
+                      backgroundColor: "color(display-p3 0.2 0.9 0.4)",
+                      boxShadow: "0 0 0 2px #2A2D3E",
+                    }}
+                  />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-[14px]">Ishaan Patel</p>
+                  <p className="text-[#A4A8C0] text-[12px]">Senior Platform Engineer</p>
+                </div>
+              </div>
+
+              {/* Shift Details */}
+              <div className="space-y-2.5 mb-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#A4A8C0] text-[12px]">Status</span>
+                  <span className="text-[12px] font-medium px-2 py-0.5 rounded-full" style={{ background: "rgba(74, 222, 128, 0.15)", color: "color(display-p3 0.3 0.87 0.5)" }}>
+                    Active
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#A4A8C0] text-[12px]">Coverage Started</span>
+                  <span className="text-white/90 text-[12px] font-medium">Today, 5:00 PM PST</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#A4A8C0] text-[12px]">Coverage Ends</span>
+                  <span className="text-white/90 text-[12px] font-medium">Fri, Dec 13 · 9:00 AM</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#A4A8C0] text-[12px]">Escalation Tier</span>
+                  <span className="text-white/90 text-[12px] font-medium">Primary</span>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="h-px bg-white/10 mb-3" />
+
+              {/* Contact */}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/5 hover:bg-white/10 transition-colors">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A4A8C0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                    <polyline points="22,6 12,13 2,6"/>
+                  </svg>
+                  <span className="text-[11px] text-[#A4A8C0]">Slack</span>
+                </div>
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/5 hover:bg-white/10 transition-colors">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A4A8C0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                  </svg>
+                  <span className="text-[11px] text-[#A4A8C0]">Call</span>
+                </div>
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/5 hover:bg-white/10 transition-colors">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A4A8C0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  <span className="text-[11px] text-[#A4A8C0]">Schedule</span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
