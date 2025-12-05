@@ -74,8 +74,23 @@ export default function Home() {
 4. Preparing shift handoff notification
 5. Executing delegation`;
 
+  const handleReset = () => {
+    setMessages([]);
+    setShowThinking(false);
+    setShowLiveActivity(false);
+    setIsScripted(false);
+  };
+
   return (
     <div className="flex h-screen bg-[#1F2230] text-[#e5e5e5] font-sans">
+      {/* Reset Button */}
+      <button
+        onClick={handleReset}
+        className="fixed bottom-[5%] left-[5%] px-4 py-2 bg-[#2D3142] hover:bg-[#3A3F54] text-[#e5e5e5] rounded-lg border border-[#3A3F54] transition-colors duration-200 shadow-lg z-50"
+      >
+        Reset Animation
+      </button>
+      
       <div className="flex flex-col w-[400px] mx-auto pt-20">
         {/* Messages */}
         <MessageList>
