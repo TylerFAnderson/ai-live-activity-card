@@ -57,9 +57,9 @@ export function MessageBubble({ role, children, isLast = false, compactMargin = 
 
   return (
     <motion.div
-      initial={{ opacity: 0, filter: "blur(5px)", y: 10 }}
-      animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut", delay: isLast ? 0 : 0 }}
+      initial={{ opacity: 0, filter: isUser ? "blur(5px)" : "blur(5px)" }}
+      animate={{ opacity: 1, filter: "blur(0px)" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
       className={`flex w-full ${isUser ? "justify-end" : "justify-start"} ${compactMargin || isLast ? "mb-1" : "mb-4"}`}
     >
       {isUser ? (

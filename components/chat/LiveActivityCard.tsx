@@ -428,13 +428,19 @@ function ReassigningView() {
           initial={{ x: 0, width: 36, height: 36, opacity: 0, filter: "blur(6px)", scale: 0.9 }}
           className="absolute z-10 flex items-center justify-center"
         >
-          <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden relative">
-             <img 
-               src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces" 
-               alt="You" 
-               className="w-full h-full object-cover"
-             />
-          </div>
+          <motion.div 
+            className="w-full h-full"
+            animate={{ scale: [1, 1.12, 1] }}
+            transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces" 
+                alt="You" 
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </motion.div>
         </motion.div>
 
         {/* Recipient Avatar ("Ishaan") */}
@@ -444,13 +450,19 @@ function ReassigningView() {
           className="absolute z-10 flex items-center justify-center"
           style={{ width: 36, height: 36 }}
         >
-          <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden relative">
-             <img 
-               src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces" 
-               alt="Ishaan" 
-               className="w-full h-full object-cover"
-             />
-          </div>
+          <motion.div 
+            className="w-full h-full"
+            animate={{ scale: [1, 1.12, 1] }}
+            transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
+          >
+            <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces" 
+                alt="Ishaan" 
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </motion.div>
         </motion.div>
       </div>
 
