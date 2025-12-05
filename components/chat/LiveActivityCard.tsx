@@ -57,7 +57,7 @@ export function LiveActivityCard() {
         className="relative"
         animate={{ 
           height: phase === 'searching' ? 96 : phase === 'minimized' ? 28 : 88,
-          padding: phase === 'minimized' ? "0px 12px" : "16px"
+          padding: phase === 'minimized' ? "0px 12px 0px 6px" : "16px"
         }}
         transition={{ 
           height: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] },
@@ -431,7 +431,7 @@ function ReassigningView() {
           <motion.div 
             className="w-full h-full"
             animate={{ scale: [1, 1.12, 1] }}
-            transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
           >
             <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden">
               <img 
@@ -453,7 +453,7 @@ function ReassigningView() {
           <motion.div 
             className="w-full h-full"
             animate={{ scale: [1, 1.12, 1] }}
-            transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
           >
             <div className="w-full h-full rounded-full border-2 border-black/20 overflow-hidden">
               <img 
@@ -553,7 +553,7 @@ function MinimizedSuccessView() {
       animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
       exit={{ opacity: 0, filter: "blur(8px)" }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-      className="flex items-center gap-2 justify-center w-full h-full whitespace-nowrap"
+      className="flex items-center gap-2.5 w-full h-full whitespace-nowrap"
     >
       <div className="relative">
         <div className="w-4 h-4 rounded-full border border-white/10 overflow-hidden">
