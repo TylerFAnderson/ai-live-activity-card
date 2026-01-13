@@ -17,15 +17,39 @@ export function MessageBubble({ role, children, isLast = false, compactMargin = 
 
   const fullText = typeof children === "string" ? children : "";
 
-  // Parse markdown-style bold (**text**)
-  const renderTextWithBold = (text: string) => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
+  // Parse markdown-style bold (**text**) and channel tags ({{#channel}})
+  const renderTextWithFormatting = (text: string) => {
+    // Split by both bold and channel patterns
+    const parts = text.split(/(\*\*.*?\*\*|\{\{#.*?\}\})/g);
     return parts.map((part, index) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong key={index} style={{ fontWeight: 600 }}>
+          <strong key={index} style={{ fontWeight: 600, color: '#FFFFFF' }}>
             {part.slice(2, -2)}
           </strong>
+        );
+      }
+      if (part.startsWith("{{#") && part.endsWith("}}")) {
+        const channelName = part.slice(2, -2); // Keep the # symbol
+        return (
+          <span
+            key={index}
+            style={{
+              display: "inline-block",
+              padding: "0px 3px",
+              background: "rgba(255, 255, 255, 0.1)",
+              backgroundBlendMode: "plus-lighter",
+              border: "1px solid rgba(255, 255, 255, 0.03)",
+              boxShadow: "0px 0px 1px #000000",
+              borderRadius: "3px",
+              color: "#FFFFFF",
+              fontWeight: 600,
+              fontSize: "13px",
+              verticalAlign: "baseline",
+            }}
+          >
+            {channelName}
+          </span>
         );
       }
       return part;
@@ -92,7 +116,7 @@ export function MessageBubble({ role, children, isLast = false, compactMargin = 
               mixBlendMode: "plus-lighter",
             }}
           >
-            {renderTextWithBold(displayedText)}
+            {renderTextWithFormatting(displayedText)}
             {!isTypingComplete && (
               <motion.span
                 animate={{ opacity: [1, 0] }}

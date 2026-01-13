@@ -1,12 +1,40 @@
 "use client";
 
 import { motion, useMotionValue, useTransform, animate, useMotionValueEvent, AnimatePresence, useAnimate } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
-export function LiveActivityCard() {
-  const [phase, setPhase] = useState<'searching' | 'reassigning' | 'success_message' | 'minimized'>('searching');
+export type LiveActivityPhase = 'searching' | 'reassigning' | 'success_message' | 'minimized';
+
+interface LiveActivityCardProps {
+  externalPhase?: LiveActivityPhase;
+  onPhaseChange?: (phase: LiveActivityPhase) => void;
+  autoPlay?: boolean;
+}
+
+export function LiveActivityCard({ externalPhase, onPhaseChange, autoPlay = true }: LiveActivityCardProps) {
+  const [internalPhase, setInternalPhase] = useState<LiveActivityPhase>('searching');
+  const [isPillHovered, setIsPillHovered] = useState(false);
+  const timersRef = useRef<NodeJS.Timeout[]>([]);
+  
+  // Use external phase if provided, otherwise use internal
+  const phase = externalPhase ?? internalPhase;
+  
+  const setPhase = (newPhase: LiveActivityPhase) => {
+    setInternalPhase(newPhase);
+    onPhaseChange?.(newPhase);
+  };
+
+  // Clear all timers when phase is externally set
+  useEffect(() => {
+    if (externalPhase !== undefined) {
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [];
+    }
+  }, [externalPhase]);
 
   useEffect(() => {
+    if (!autoPlay || externalPhase !== undefined) return;
+    
     // Phase 1 -> 2 (Reassigning)
     const timer1 = setTimeout(() => {
       setPhase('reassigning');
@@ -22,12 +50,13 @@ export function LiveActivityCard() {
       setPhase('minimized');
     }, 20500); // 19s + 1.5s pause
 
+    timersRef.current = [timer1, timer2, timer3];
+
     return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [];
     };
-  }, []);
+  }, [autoPlay, externalPhase]);
 
   return (
     <motion.div
@@ -36,24 +65,28 @@ export function LiveActivityCard() {
         opacity: 1, 
         filter: "blur(0px)",
         y: 0,
-        width: phase === 'minimized' ? "fit-content" : "100%",
-        borderRadius: phase === 'minimized' ? 14 : 16
+        width: phase === 'minimized' ? 170 : "100%",
+        borderRadius: phase === 'minimized' ? 14 : 16,
+        background: phase === 'minimized' && isPillHovered ? "#454A63" : "#393D55"
       }}
       transition={{ 
         opacity: { duration: 0.5, ease: "easeOut", delay: 3 },
         filter: { duration: 0.5, ease: "easeOut", delay: 3 },
         y: { duration: 0.5, ease: "easeOut", delay: 3 },
-        width: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] },
-        borderRadius: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }
+        width: { duration: 0.8, ease: [0.32, 0.72, 0, 1] },
+        borderRadius: { duration: 0.8, ease: [0.32, 0.72, 0, 1] },
+        background: { duration: 0.15 }
       }}
       className=""
       style={{
-        background: "#393D55",
         boxShadow: "0px 0px 1px rgba(0, 0, 0, 0.5), 0px 4px 8px rgba(0, 0, 0, 0.15), inset 0px 1px 1px rgba(255, 255, 255, 0.07)",
         overflow: phase === 'minimized' ? "visible" : "hidden",
         position: "relative",
         zIndex: phase === 'minimized' ? 100 : 1,
+        cursor: phase === 'minimized' ? "pointer" : "default",
       }}
+      onMouseEnter={() => phase === 'minimized' && setIsPillHovered(true)}
+      onMouseLeave={() => setIsPillHovered(false)}
     >
       <motion.div 
         className="relative"
@@ -62,8 +95,8 @@ export function LiveActivityCard() {
           padding: phase === 'minimized' ? "0px 12px 0px 6px" : "16px"
         }}
         transition={{ 
-          height: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] },
-          padding: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }
+          height: { duration: 0.8, ease: [0.32, 0.72, 0, 1] },
+          padding: { duration: 0.8, ease: [0.32, 0.72, 0, 1] }
         }}
         style={{ overflow: phase === 'minimized' ? "visible" : "hidden" }}
       >
@@ -77,7 +110,7 @@ export function LiveActivityCard() {
                 opacity: 0, 
                 filter: "blur(8px)",
                 scale: 0.98,
-                transition: { duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }
+                transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] }
               }}
               transition={{ 
                 opacity: { duration: 0.5, ease: "easeOut" },
@@ -92,7 +125,7 @@ export function LiveActivityCard() {
           ) : phase === 'success_message' ? (
             <SuccessMessageView />
           ) : (
-            <MinimizedSuccessView />
+            <MinimizedSuccessView isHovered={isPillHovered} />
           )}
         </AnimatePresence>
       </motion.div>
@@ -101,171 +134,265 @@ export function LiveActivityCard() {
 }
 
 function AvatarRowWithMagnifyingGlass() {
-  const avatarCount = 9;
-  const centerIndex = Math.floor(avatarCount / 2);
+  // Core dimensions
+  const avatarSize = 32;
+  const avatarGap = 12;
+  const avatarSpacing = avatarSize + avatarGap;
+  const uniqueAvatarCount = 8;
+  const glassRadius = 11; // Inner radius of glass circle (28px diameter - 2.5px border * 2) / 2 ≈ 11.5
   
-  // Random movement for magnifying glass
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
+  // Get actual container width via ref with ResizeObserver for reliability
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
   
   useEffect(() => {
-    const animateRandom = () => {
-      const randomX = (Math.random() - 0.5) * 40;
-      const randomY = (Math.random() - 0.5) * 20;
+    const element = containerRef.current;
+    if (!element) return;
+    
+    // Initial measurement
+    setContainerWidth(element.offsetWidth);
+    
+    // Watch for resize
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    
+    resizeObserver.observe(element);
+    return () => resizeObserver.disconnect();
+  }, []);
+  
+  // Center point of container
+  const centerX = containerWidth / 2;
+  const centerY = 28; // Half of 56px container height
+  
+  // Use a ref to track raw scroll value that keeps incrementing
+  const rawScrollX = useRef(0);
+  const [currentScrollX, setCurrentScrollX] = useState(0);
+  
+  // Glass wobble offsets
+  const glassOffsetX = useMotionValue(0);
+  const glassOffsetY = useMotionValue(0);
+  const [glassX, setGlassX] = useState(0);
+  const [glassY, setGlassY] = useState(0);
+  
+  // Width of one complete set of avatars (for wrapping)
+  const oneSetWidth = uniqueAvatarCount * avatarSpacing;
+  
+  // Animations
+  useEffect(() => {
+    if (containerWidth === 0) return;
+    
+    // Reset scroll position when animation starts/restarts
+    rawScrollX.current = 0;
+    setCurrentScrollX(0);
+    
+    let animationFrame: number;
+    let lastTime = performance.now();
+    const speed = oneSetWidth / 8000; // pixels per millisecond (8 seconds per cycle)
+    
+    // Continuous scroll animation using requestAnimationFrame for seamless looping
+    const animateScroll = (currentTime: number) => {
+      const delta = currentTime - lastTime;
+      lastTime = currentTime;
       
-      animate(x, randomX, {
-        duration: 0.8 + Math.random() * 1,
-        ease: "easeInOut",
-        onComplete: animateRandom,
-      });
+      rawScrollX.current -= speed * delta;
       
-      animate(y, randomY, {
-        duration: 0.8 + Math.random() * 1,
-        ease: "easeInOut",
-      });
+      // Wrap the scroll value to prevent overflow (keep it within a reasonable range)
+      if (rawScrollX.current < -oneSetWidth * 100) {
+        rawScrollX.current += oneSetWidth * 100;
+      }
+      
+      // Use modulo to get the visual scroll position (always between 0 and -oneSetWidth)
+      const wrappedScroll = ((rawScrollX.current % oneSetWidth) + oneSetWidth) % oneSetWidth;
+      setCurrentScrollX(-wrappedScroll);
+      
+      animationFrame = requestAnimationFrame(animateScroll);
     };
     
-    animateRandom();
-  }, [x, y]);
-
-  // Calculate blur based on distance from center
-  const getBlur = (index: number) => {
-    const distance = Math.abs(index - centerIndex);
-    if (distance === 0) return 0;
-    if (distance === 1) return 1.5;
-    if (distance === 2) return 2;
-    if (distance === 3) return 2.5;
-    return 3;
+    animationFrame = requestAnimationFrame(animateScroll);
+    
+    // Glass wobble - gentle circular motion
+    const glassXAnim = animate(glassOffsetX, [-5, 5, -5], {
+      duration: 1.8,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    
+    const glassYAnim = animate(glassOffsetY, [-3, 3, -3], {
+      duration: 1.4,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    
+    // Subscribe to glass values
+    const unsubGlassX = glassOffsetX.on("change", setGlassX);
+    const unsubGlassY = glassOffsetY.on("change", setGlassY);
+    
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      glassXAnim.stop();
+      glassYAnim.stop();
+      unsubGlassX();
+      unsubGlassY();
+    };
+  }, [containerWidth, oneSetWidth]);
+  
+  // Create avatar array: 3 full sets for seamless visual looping
+  const avatars = Array.from({ length: uniqueAvatarCount * 3 }, (_, i) => i % uniqueAvatarCount);
+  
+  // Calculate properties for each avatar
+  const getAvatarProps = (index: number) => {
+    // Avatar's left edge position in container coordinates
+    const avatarLeftX = currentScrollX + index * avatarSpacing;
+    const avatarCenterX = avatarLeftX + avatarSize / 2;
+    
+    // Distance from container center
+    const distanceFromCenter = Math.abs(avatarCenterX - centerX);
+    
+    // Smooth scale based on distance - uses a smooth curve from max to min
+    const maxScale = 1.35;
+    const minScale = 0.85;
+    const scaleRange = 100; // Distance over which scaling occurs
+    
+    // Smooth interpolation: closer to center = larger scale
+    const t = Math.min(distanceFromCenter / scaleRange, 1); // 0 at center, 1 at edge
+    // Use ease-out curve for smoother falloff: 1 - (1-t)^2 would be ease-in, t^2 is ease-out from max
+    const eased = t * t; // Quadratic ease - stays high longer near center, then drops
+    const scale = maxScale - (maxScale - minScale) * eased;
+    
+    // Show crisp version only when close to center
+    const isUnderGlass = distanceFromCenter < 40;
+    
+    // Glass center position in container coordinates
+    const glassCenterX = centerX + glassX;
+    const glassCenterY = centerY + glassY;
+    
+    // Avatar top-left position (avatars are vertically centered)
+    const avatarTopY = centerY - avatarSize / 2;
+    
+    // Raw clip position relative to avatar's top-left corner
+    const rawClipX = glassCenterX - avatarLeftX;
+    const rawClipY = glassCenterY - avatarTopY;
+    
+    // IMPORTANT: Compensate for scale transform!
+    // When avatar scales from center, clip-path coords also scale.
+    // To keep clip visually aligned with glass, we must counter-scale:
+    // Formula: corrected = center + (raw - center) / scale
+    const avatarCenterLocal = avatarSize / 2; // 16px - center of avatar in local coords
+    const clipX = avatarCenterLocal + (rawClipX - avatarCenterLocal) / scale; // Aligned with glass
+    const clipY = avatarCenterLocal + (rawClipY - avatarCenterLocal) / scale;
+    
+    // Also counter-scale the radius so it appears the same size as the glass
+    const adjustedRadius = glassRadius / scale;
+    
+    return { scale, isUnderGlass, clipX, clipY, adjustedRadius };
   };
 
   return (
-    <div className="relative mb-1 w-full">
-      <div className="relative flex items-center justify-between gap-0 h-[40px]">
-        {Array.from({ length: avatarCount }).map((_, index) => {
-          if (index === centerIndex) {
-            return <MagnifyingGlassAvatar key={index} x={x} y={y} />;
-          }
-          const blur = getBlur(index);
+    <div ref={containerRef} className="relative mb-1 w-full h-[56px] overflow-hidden">
+      {/* Scrolling avatar strip */}
+      <motion.div 
+        className="absolute flex items-center h-full"
+        style={{ x: currentScrollX, gap: `${avatarGap}px` }}
+      >
+        {avatars.map((avatarId, index) => {
+          const { scale, isUnderGlass, clipX, clipY, adjustedRadius } = getAvatarProps(index);
+          
           return (
-            <div
+            <motion.div 
               key={index}
-              className="w-6 h-6 flex items-center justify-center relative"
-              style={{
-                filter: `blur(${blur}px)`,
-                opacity: 0.7,
-              }}
+              className="shrink-0 relative"
+              animate={{ scale }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              style={{ width: avatarSize, height: avatarSize }}
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 40 40"
-                fill="none"
+              {/* Blurred avatar (always visible) */}
+              <div 
+                className="absolute inset-0 flex items-center justify-center"
+                style={{ filter: "blur(1.5px)", opacity: 0.5 }}
               >
-                {/* Circle container with outer stroke */}
-                <circle cx="20" cy="20" r="19" fill="#4A4E64" stroke="#3D4156" strokeWidth="1.5"/>
-                <circle cx="20" cy="20" r="19" stroke="rgba(0,0,0,0.3)" strokeWidth="1" style={{ mixBlendMode: "multiply" }}/>
-                {/* Head */}
-                <circle cx="20" cy="15" r="6" fill="#7B7F95"/>
-                {/* Body */}
-                <ellipse cx="20" cy="32" rx="9" ry="7" fill="#7B7F95"/>
-              </svg>
-            </div>
+                <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="20" r="19" fill="#4A4E64" stroke="#3D4156" strokeWidth="1.5"/>
+                  <circle cx="20" cy="15" r="6" fill="#6B6F83"/>
+                  <ellipse cx="20" cy="32" rx="9" ry="7" fill="#6B6F83"/>
+                </svg>
+              </div>
+              
+              {/* Crisp avatar (revealed by glass) */}
+              {isUnderGlass && (
+                <div 
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={{ 
+                    clipPath: `circle(${adjustedRadius}px at ${clipX}px ${clipY}px)`,
+                  }}
+                >
+                  <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="19" fill="#5A5E74" stroke="#4D5166" strokeWidth="1.5"/>
+                    <circle cx="20" cy="15" r="6" fill="#C8CCD8"/>
+                    <ellipse cx="20" cy="32" rx="9" ry="7" fill="#C8CCD8"/>
+                  </svg>
+                </div>
+              )}
+            </motion.div>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-function MagnifyingGlassAvatar({ x, y }: { x: any; y: any }) {
-  const lensX = useTransform(x, (val: number) => val);
-  const lensY = useTransform(y, (val: number) => val);
-  
-  // Rotation based on x position (negative x means left side)
-  // More extreme rotation when moving left/right
-  const rotate = useTransform(x, [-20, 0, 20], [90, 0, -45]);
-  
-  // Container is 36x36 (center avatar size)
-  // Lens radius is 11px for the reveal mask
-  const [clipPath, setClipPath] = useState("circle(11px at 18px 18px)");
-  
-  // Update clip-path when lens position changes
-  useMotionValueEvent(x, "change", (latestX) => {
-    const latestY = y.get() as number;
-    setClipPath(`circle(11px at ${18 + (latestX as number)}px ${18 + latestY}px)`);
-  });
-  
-  useMotionValueEvent(y, "change", (latestY) => {
-    const latestX = x.get() as number;
-    setClipPath(`circle(11px at ${18 + latestX}px ${18 + (latestY as number)}px)`);
-  });
-
-  return (
-    <div className="relative flex items-center justify-center" style={{ width: "36px", height: "36px", margin: "0 4px" }}>
-      {/* Layer 1: Blurred avatar (static, bottom) */}
-      <div className="absolute inset-0 flex items-center justify-center" style={{ filter: "blur(1.5px)", opacity: 0.6 }}>
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="19" fill="#4A4E64" stroke="#3D4156" strokeWidth="1.5"/>
-          <circle cx="20" cy="20" r="19" stroke="rgba(0,0,0,0.3)" strokeWidth="1" style={{ mixBlendMode: "multiply" }}/>
-          <circle cx="20" cy="15" r="6" fill="#6B6F83"/>
-          <ellipse cx="20" cy="32" rx="9" ry="7" fill="#6B6F83"/>
-        </svg>
-      </div>
-      
-      {/* Layer 2: Crisp avatar with moving clip-path mask */}
-      <div 
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ clipPath }}
-      >
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="19" fill="#4A4E64" stroke="#3D4156" strokeWidth="1.5"/>
-          <circle cx="20" cy="20" r="19" stroke="rgba(0,0,0,0.3)" strokeWidth="1" style={{ mixBlendMode: "multiply" }}/>
-          <circle cx="20" cy="15" r="6" fill="#B8BCC8"/>
-          <ellipse cx="20" cy="32" rx="9" ry="7" fill="#B8BCC8"/>
-        </svg>
-      </div>
-      
-      {/* Layer 3: Magnifying glass outline (moves and rotates) */}
-      <motion.div
-        className="absolute pointer-events-none"
-        style={{
-          x: lensX,
-          y: lensY,
-          rotate,
-          width: "36px",
-          height: "36px",
-          transformOrigin: "center center",
-          filter: "drop-shadow(0 0 2px #393D55)",
-        }}
-      >
-        {/* Glass Circle */}
-        <div 
-          style={{
-            width: "24px",
-            height: "24px",
-            borderRadius: "50%",
-            border: "2.5px solid rgba(220, 225, 235, 0.95)",
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-          }}
-        />
-        {/* Handle */}
-        <div 
-          style={{
-            width: "9px",
-            height: "3px",
-            backgroundColor: "rgba(220, 225, 235, 0.95)",
-            borderRadius: "2px",
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(7px, 7px) rotate(45deg)",
-            transformOrigin: "center left",
-          }}
-        />
       </motion.div>
+      
+      {/* Magnifying glass - fixed at center with wobble */}
+      <div 
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        style={{ zIndex: 10 }}
+      >
+        <motion.div
+          style={{
+            x: glassOffsetX,
+            y: glassOffsetY,
+            rotate: useTransform(glassOffsetX, [-5, 0, 5], [20, 0, -20]),
+            width: 40,
+            height: 40,
+            filter: "drop-shadow(0 0 4px rgba(0,0,0,0.4))",
+          }}
+        >
+          {/* Glass circle */}
+          <div 
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: "50%",
+              border: "2.5px solid rgba(220, 225, 235, 0.95)",
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+            }}
+          />
+          {/* Handle */}
+          <div 
+            style={{
+              width: 10,
+              height: 3,
+              backgroundColor: "rgba(220, 225, 235, 0.95)",
+              borderRadius: 2,
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(9px, 9px) rotate(45deg)",
+              transformOrigin: "center left",
+            }}
+          />
+        </motion.div>
+      </div>
+      
+      {/* Edge fade gradient */}
+      <div 
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: "linear-gradient(90deg, #393D55 0%, transparent 15%, transparent 85%, #393D55 100%)",
+          zIndex: 20,
+        }}
+      />
     </div>
   );
 }
@@ -311,7 +438,7 @@ function ThinkingMessage() {
             fontSize: "12px",
             lineHeight: "14px",
             color: "#A4A8C0",
-            marginTop: "4px",
+            marginTop: "-2px",
             position: "absolute",
             width: "100%",
             left: 0,
@@ -337,22 +464,28 @@ function ReassigningView() {
   }, []);
 
   useEffect(() => {
+    let isCancelled = false;
+    
     const sequence = async () => {
-      // Initial state set imperatively
-      animate(scope.current, { opacity: 1, filter: "blur(0px)" }, { duration: 0.4, ease: "easeOut" });
+      // Wait for scope to be available
+      if (!scope.current || isCancelled) return;
       
       // 1. You fades in quickly
+      if (isCancelled) return;
       await animate("#you-avatar", { opacity: 1, filter: "blur(0px)", scale: 1 }, { duration: 0.3, ease: "easeOut" });
       
       // 2. Brief pause (just a beat)
+      if (isCancelled) return;
       await new Promise(resolve => setTimeout(resolve, 200));
       
       // 3. Fire off overlapping animations - You moves while arrow/Ishaan start mid-motion
+      if (isCancelled) return;
       const youMove = animate("#you-avatar", { x: -140, width: 28, height: 28 }, { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] });
       
       // Start arrow/shadow/Ishaan 300ms into You's movement (overlap)
       await new Promise(resolve => setTimeout(resolve, 300));
       
+      if (isCancelled) return;
       const arrowDraw = animate("#arrow-path", { pathLength: 1, opacity: 1 }, { duration: 1.0, ease: "easeOut" });
       const shadowDraw = animate("#arrow-shadow", { pathLength: 1, opacity: 1 }, { duration: 1.0, ease: "easeOut" });
       const ishaanIn = animate("#ishaan-avatar", { opacity: 1, filter: "blur(0px)", scale: 1 }, { duration: 0.6, ease: "easeOut" });
@@ -361,22 +494,34 @@ function ReassigningView() {
       await Promise.all([youMove, arrowDraw, shadowDraw, ishaanIn]);
       
       // 4. Labels fade in immediately after (slight overlap)
+      if (isCancelled) return;
       animate("#labels-container", { opacity: 1, filter: "blur(0px)", y: 0 }, { duration: 0.35, ease: "easeOut" });
-    }
-    sequence();
-  }, []);
+    };
+    
+    // Small delay to ensure DOM is ready
+    const timer = requestAnimationFrame(() => {
+      sequence();
+    });
+    
+    return () => {
+      isCancelled = true;
+      cancelAnimationFrame(timer);
+    };
+  }, [animate, scope]);
 
   return (
     <motion.div
       ref={scope}
       key="reassigning"
       initial={{ opacity: 0, filter: "blur(8px)" }}
+      animate={{ opacity: 1, filter: "blur(0px)" }}
       exit={{ 
         opacity: 0, 
         filter: "blur(8px)",
         scale: 0.98,
-        transition: { duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }
+        transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] }
       }}
+      transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
       className="w-full flex flex-col items-center"
     >
       <div className="relative w-full h-[36px] flex items-center justify-center mb-2">
@@ -531,11 +676,11 @@ function SuccessMessageView() {
       animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
       exit={{ 
         opacity: 0, 
-        filter: "blur(8px)",
-        scale: 0.98,
-        transition: { duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }
+        filter: "blur(6px)",
+        scale: 0.95,
+        transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] }
       }}
-      transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
+      transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
       className="flex flex-col items-center justify-center w-full h-full"
     >
       <div className="w-8 h-8 rounded-full bg-[#4ADE80]/20 flex items-center justify-center mb-2 shrink-0">
@@ -548,19 +693,23 @@ function SuccessMessageView() {
   );
 }
 
-function MinimizedSuccessView() {
-  const [isHovered, setIsHovered] = useState(false);
-
+function MinimizedSuccessView({ isHovered }: { isHovered: boolean }) {
   return (
     <motion.div
       key="minimized"
-      initial={{ opacity: 0, filter: "blur(8px)", scale: 0.98 }}
-      animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-      exit={{ opacity: 0, filter: "blur(8px)" }}
-      transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-      className="flex items-center gap-2.5 w-full h-full whitespace-nowrap relative cursor-pointer"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      initial={{ opacity: 0, filter: "blur(6px)", scale: 0.96 }}
+      animate={{ 
+        opacity: 1, 
+        filter: "blur(0px)", 
+        scale: 1
+      }}
+      exit={{ opacity: 0, filter: "blur(6px)" }}
+      transition={{ 
+        duration: 0.5, 
+        ease: [0.32, 0.72, 0, 1],
+        delay: 0.15 // Slight delay so container starts morphing first
+      }}
+      className="flex items-center gap-2.5 h-full whitespace-nowrap relative cursor-pointer"
     >
       <div className="relative">
         <div className="w-4 h-4 rounded-full border border-white/10 overflow-hidden">
